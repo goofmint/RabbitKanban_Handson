@@ -1,0 +1,369 @@
+# タスクリスト - ブラウザベースカンバンアプリ
+
+## 概要
+
+- **総タスク数**: 9タスク
+- **推定作業時間**: 5.5-7.5時間
+- **優先度**: 高
+- **実装方針**: **機能単位で縦に実装・各タスク完了時点で必ず動作確認**
+
+## 🚨 最重要方針
+
+- **追加と表示は別**: 追加したいのか、表示したいのか、常に明確に
+- **各機能が完全に動く状態を作ってから次へ**
+- **確認方法は柔軟に**: localStorage、コンソール、画面、何でもOK
+
+---
+
+## Phase 1: 基礎UI（見た目を先に確認）
+
+### Task 1: HTML構造とBootstrapの適用
+
+**番号**: #1
+
+- [x] `index.html` を作成
+- [x] Bootstrap 5.3 CDNを読み込み
+- [x] 3カラムのレイアウトを作成（To Do / In Progress / Done）
+- [x] 各カラムに「＋追加」ボタンを配置
+- [x] カードテンプレート（`<template id="card-template">`）を定義
+- [x] モーダル（`id="cardModal"`）を配置
+- [x] メッセージ表示エリア（`id="message-area"`）を配置
+- [x] Bootstrap JS CDNを読み込み
+- [x] `style.css` を作成（カスタムCSS）
+- [x] カードのドラッグスタイル、最小高さ等を定義
+- [x] ダミーカードを2-3枚手動で配置
+- [x] **動作確認**: ブラウザで開いて3カラムとダミーカードが表示される
+
+**完了条件**: ブラウザで開いて、カンバンボードの見た目が完成している
+
+**依存**: なし
+
+**推定時間**: 45分
+
+---
+
+## Phase 2: インフラ整備
+
+### Task 2: 基礎インフラの実装
+
+**番号**: #2
+
+- [x] `js/` ディレクトリを作成
+- [x] `js/constants.js` を作成
+  - [x] `STORAGE_KEY = 'kanban_data'` 定義
+  - [x] `COLUMNS` 配列定義
+- [x] `js/storage.js` を作成
+  - [x] `isStorageAvailable()` 実装
+  - [x] `loadFromStorage()` 実装
+  - [x] `saveToStorage(cards)` 実装
+- [x] `js/data-manager.js` を作成
+  - [x] `cardsData = []` 内部state定義
+  - [x] `initializeData()` 実装（loadFromStorageを呼ぶだけ）
+  - [x] `generateCardId()` 実装
+  - [x] `isValidColumnId(columnId)` 実装
+- [x] `index.html` に `<script>` タグを追加（constants, storage, data-manager）
+- [x] **動作確認**: コンソールで `isStorageAvailable()` を実行してtrueが返る
+- [x] **動作確認**: コンソールで `initializeData()` を実行してエラーが出ない
+
+**完了条件**: 基礎インフラが動作する
+
+**依存**: Task 1
+
+**推定時間**: 30分
+
+---
+
+## Phase 3: カード追加機能
+
+### Task 3: カード追加のデータ処理
+
+**番号**: #3
+
+- [x] `js/data-manager.js` に追加
+  - [x] `addCard(content, columnId)` 実装
+    - バリデーション（空文字、500文字制限）
+    - カードオブジェクト作成
+    - `cardsData.push(card)`
+    - `saveToStorage(cardsData)` 呼び出し
+    - エラーは `throw new Error()` で投げる
+- [x] **動作確認**: コンソールで `addCard('テスト1', 'todo')` を実行
+- [x] **動作確認**: コンソールで `addCard('テスト2', 'inprogress')` を実行
+- [x] **動作確認**: localStorage を開いて `kanban_data` にデータが保存されている
+- [x] **動作確認**: ページリロードして `cardsData` にデータが残っている
+
+**完了条件**: カードがlocalStorageに保存される
+
+**依存**: Task 2
+
+**推定時間**: 20分
+
+---
+
+### Task 4: カード表示機能とカード追加UI実装
+
+**番号**: #4
+
+- [x] `js/data-manager.js` に追加
+  - [x] `getAllCards()` 実装
+  - [x] `getCardsByColumn(columnId)` 実装
+- [x] `js/ui-renderer.js` を作成
+  - [x] `renderAllCards()` 実装（全カラムをループ）
+  - [x] `renderColumnCards(columnId)` 実装
+    - `getCardsByColumn()` でデータ取得
+    - DocumentFragment使用
+    - `createCardElement()` でカード生成
+    - カラムに追加
+  - [x] `createCardElement(card)` 実装
+    - `<template>` をclone
+    - `textContent` でカード内容設定
+    - data属性でID設定
+  - [x] `showMessage(message, type)` 実装（Bootstrap alert、3秒後非表示）
+- [x] `js/modal.js` を作成
+  - [x] `modalInstance`, `currentMode`, `currentCardId`, `currentColumnId` 定義
+  - [x] `initializeModal()` 実装（Bootstrap Modal初期化）
+  - [x] `openAddModal(columnId)` 実装
+  - [x] `closeModal()` 実装
+  - [x] `getModalInput()` 実装
+  - [x] `getModalMode()`, `getCurrentColumnId()` 実装
+- [x] `js/event-handler.js` を作成
+  - [x] `setupAddCardListeners()` 実装（「＋追加」ボタン）
+  - [x] `setupModalFormListener()` 実装（フォーム送信）
+  - [x] `handleModalSubmit()` 実装（addモードのみ）
+  - [x] `handleAddCard(content)` 実装（try-catch、addCard + renderColumnCards + closeModal + showMessage）
+  - [x] `setupModalCancelListener()` 実装
+  - [x] `setupEventListeners()` 実装（上記を呼び出し）
+- [x] `js/app.js` を作成
+  - [x] IIFE構造
+  - [x] `initializeApp()` 実装（initializeData, initializeModal, renderAllCards, setupEventListeners）
+  - [x] `DOMContentLoaded` で初期化
+- [x] `index.html` に `<script>` タグを追加（ui-renderer, modal, event-handler, app）
+- [x] `index.html` からダミーカードを削除
+- [x] **動作確認**: 「＋追加」ボタンをクリックしてモーダルが開く
+- [x] **動作確認**: テキストを入力して保存するとカードが追加され、画面に表示される
+- [x] **動作確認**: ページリロード後もカードが残っている
+
+**完了条件**: 「＋追加」ボタンでカードが追加され、画面に表示される
+
+**依存**: Task 3
+
+**推定時間**: 1時間45分
+
+---
+
+## Phase 4: カード編集機能
+
+### Task 5: カード編集機能の実装
+
+**番号**: #5
+
+- [x] `js/data-manager.js` に追加
+  - [x] `updateCard(cardId, newContent)` 実装
+    - バリデーション
+    - カード検索
+    - 内容更新、updatedAt更新
+    - `saveToStorage(cardsData)`
+    - エラーは `throw new Error()`
+- [x] `js/modal.js` に追加
+  - [x] `openEditModal(cardId)` 実装（getAllCards→カード検索→入力欄に設定）
+  - [x] `getCurrentCardId()` 実装
+- [x] `js/event-handler.js` に追加
+  - [x] `handleModalSubmit()` を更新（editモードに対応）
+  - [x] `handleEditCard(newContent)` 実装（try-catch、updateCard + renderColumnCards + closeModal + showMessage）
+  - [x] `setupCardActionListeners()` 実装（イベントデリゲーション、編集ボタンのみ）
+  - [x] `setupEventListeners()` に `setupCardActionListeners()` 追加
+- [x] **動作確認**: カードの「✏️」ボタンをクリックしてモーダルが開く
+- [x] **動作確認**: 内容を編集して保存すると更新される
+- [x] **動作確認**: リロード後も編集内容が保持されている
+
+**完了条件**: カード編集機能が完全に動作する
+
+**依存**: Task 4
+
+**推定時間**: 45分
+
+---
+
+## Phase 5: カード削除機能
+
+### Task 6: カード削除機能の実装
+
+**番号**: #6
+
+- [x] `js/data-manager.js` に追加
+  - [x] `deleteCard(cardId)` 実装
+    - カード検索
+    - `cardsData.splice()`で削除
+    - `saveToStorage(cardsData)`
+    - エラーは `throw new Error()`
+- [x] `js/event-handler.js` に追加
+  - [x] `handleDeleteCard(cardId)` 実装（confirm + try-catch、getAllCards→カード検索→deleteCard + renderColumnCards + showMessage）
+  - [x] `setupCardActionListeners()` を更新（削除ボタンに対応）
+- [x] **動作確認**: カードの「🗑️」ボタンをクリックして確認ダイアログが表示される
+- [x] **動作確認**: OKをクリックするとカードが削除される
+- [x] **動作確認**: リロード後も削除されたまま
+
+**完了条件**: カード削除機能が完全に動作する
+
+**依存**: Task 5
+
+**推定時間**: 30分
+
+---
+
+## Phase 6: ドラッグ&ドロップ機能
+
+### Task 7: ドラッグ&ドロップ機能の実装
+
+**番号**: #7
+
+- [x] `js/data-manager.js` に追加
+  - [x] `moveCard(cardId, newColumnId)` 実装
+    - カード検索
+    - columnId更新、updatedAt更新
+    - `saveToStorage(cardsData)`
+    - エラーは `throw new Error()`
+- [x] `js/drag-handler.js` を作成
+  - [x] `setupDragAndDropListeners()` 実装
+  - [x] `handleDragStart(event)` 実装（dataTransfer.setData('text/plain', cardId)）
+  - [x] `handleDragOver(event)` 実装（event.preventDefault()）
+  - [x] `handleDragEnd(event)` 実装（クリーンアップ）
+  - [x] `handleDrop(event)` 実装（try-catch、dataTransfer.getData + moveCard + renderAllCards + showMessage）
+- [x] `js/event-handler.js` に追加
+  - [x] `setupEventListeners()` に `setupDragAndDropListeners()` 追加
+- [x] `index.html` に追加
+  - [x] カラムに `.kanban-column` クラスと `data-column-id` 属性を追加
+  - [x] `js/drag-handler.js` のスクリプトタグを追加
+- [x] **動作確認**: カードをドラッグできる（カーソルが変わる）
+- [x] **動作確認**: カードを別カラムにドロップすると移動する
+- [x] **動作確認**: リロード後も移動先に残っている
+
+**完了条件**: ドラッグ&ドロップでカード移動が完全に動作する
+
+**依存**: Task 6
+
+**推定時間**: 45分
+
+---
+
+## Phase 7: 検索・フィルタリング機能
+
+### Task 8: カード検索・フィルタリング機能の実装
+
+**番号**: #8
+
+- [ ] `index.html` に検索UI追加
+  - [ ] ヘッダーに検索バーを追加（入力欄＋クリアボタン）
+  - [ ] カラムフィルターボタンを追加（全て / To Do / In Progress / Done）
+- [ ] `js/search-filter.js` を作成
+  - [ ] `searchKeyword` と `activeFilter` の状態管理
+  - [ ] `setSearchKeyword(keyword)` 実装（検索キーワード設定）
+  - [ ] `setActiveFilter(columnId)` 実装（フィルター設定）
+  - [ ] `getSearchKeyword()` 実装（検索キーワード取得）
+  - [ ] `getActiveFilter()` 実装（フィルター取得）
+  - [ ] `shouldShowCard(card)` 実装（カード表示判定）
+    - 検索キーワードでフィルタリング
+    - カラムフィルターでフィルタリング
+    - 両方の条件を満たす場合のみtrue
+- [ ] `js/ui-renderer.js` を更新
+  - [ ] `renderColumnCards(columnId)` を更新
+    - `shouldShowCard(card)` でフィルタリング
+    - 非表示カードには `.d-none` クラスを追加
+  - [ ] `highlightSearchText(text, keyword)` 実装
+    - 検索キーワードをハイライト表示
+    - `<mark>` タグで囲む
+  - [ ] `createCardElement(card)` を更新
+    - 検索キーワードがある場合、ハイライト表示
+- [ ] `js/event-handler.js` に追加
+  - [ ] `setupSearchListener()` 実装（検索入力イベント）
+    - リアルタイム検索（input イベント）
+    - デバウンス処理（300ms）
+  - [ ] `setupFilterListeners()` 実装（フィルターボタンイベント）
+    - フィルターボタンのクリックイベント
+    - アクティブボタンの視覚的フィードバック
+  - [ ] `handleSearch(keyword)` 実装
+    - `setSearchKeyword(keyword)` 呼び出し
+    - `renderAllCards()` で再描画
+  - [ ] `handleFilter(columnId)` 実装
+    - `setActiveFilter(columnId)` 呼び出し
+    - `renderAllCards()` で再描画
+    - フィルターボタンの状態更新
+  - [ ] `setupEventListeners()` に追加
+    - `setupSearchListener()` 呼び出し
+    - `setupFilterListeners()` 呼び出し
+- [ ] `index.html` にスクリプトタグ追加
+  - [ ] `js/search-filter.js` を追加
+- [ ] **動作確認**: 検索バーに文字を入力すると該当カードのみ表示される
+- [ ] **動作確認**: 検索キーワードがハイライト表示される
+- [ ] **動作確認**: フィルターボタンで特定のカラムのみ表示される
+- [ ] **動作確認**: 検索とフィルターを組み合わせて使用できる
+- [ ] **動作確認**: クリアボタンで検索をリセットできる
+- [ ] **動作確認**: カードが0件の時に適切なメッセージが表示される
+
+**完了条件**: 検索・フィルタリング機能が完全に動作する
+
+**依存**: Task 7
+
+**推定時間**: 1時間30分
+
+## 実装順序（機能単位で縦に切る）
+
+```text
+Task 1: HTML + CSS + ダミーカード
+  → 見た目確認 ✅
+
+Task 2: インフラ（constants, storage, 初期化）
+  → コンソールで動作確認 ✅
+
+Task 3: カード追加（データ処理のみ）
+  → localStorage確認 ✅
+
+Task 4: カード表示 + カード追加（UI統合）
+  → ボタンで追加できて画面に表示される ✅✅✅
+
+Task 5: カード編集
+  → ボタンで編集できる ✅✅✅
+
+Task 6: カード削除
+  → ボタンで削除できる ✅✅✅
+
+Task 7: ドラッグ&ドロップ
+  → D&Dで移動できる ✅✅✅
+
+Task 8: 検索・フィルタリング
+  → 検索とフィルターでカードを絞り込める
+
+Task 9: 最終確認
+  → 完成 🎉
+```
+
+---
+
+## リスクと対策
+
+- **リスク**: 追加と表示を混同する
+  - **対策**: Task 3はデータ処理のみ、Task 4でUIと統合して動作確認
+- **リスク**: localStorage無効環境での動作
+  - **対策**: Task 9でエラーハンドリングを確認
+- **リスク**: 検索・フィルタリングのパフォーマンス低下
+  - **対策**: デバウンス処理で検索頻度を制限
+
+---
+
+## 注意事項
+
+- **機能単位で縦に実装**: Task 3でデータ処理、Task 4でUIと統合して動作確認
+- **各タスク完了時にブラウザで動作確認必須**
+- JavaScriptファイルを追加したら `index.html` に `<script>` タグを追加
+- エラーは `throw new Error()` で投げる
+- メッセージは関数内に直接書く
+
+---
+
+## 実装開始ガイド
+
+1. **Task 1から順次実装**（飛ばさない）
+2. 各タスクの開始時にTodoWriteで`in_progress`に更新
+3. **完了時は必ずブラウザで動作確認してから`completed`に更新**
+4. 問題発生時は速やかに報告
+
+**最重要**: 各タスクで何を確認するか明確に！localStorageでもコンソールでも画面でもOK！
